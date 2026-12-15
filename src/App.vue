@@ -2,86 +2,69 @@
   <div id="app">
     <el-container>
       <el-header class="top">
-        <el-row type="flex" justify="space-between" align="middle" style="height: 100%">
-          <el-col>
-            <el-row type="flex" justify="start" align="middle">
-              <el-col style="width:60px">
-                <el-image style="width: 40px; height: 40px" src="logo.png"></el-image>
-              </el-col>
-              <el-col style="width: 140px; flex: none;">
-                <el-row>
-                  <span style="font-size: 20px; font-weight:700;">Live Subs</span>
-                </el-row>
-                <el-row>
-                  <span style="font-size: 14px; font-weight:300; color: lightgray; white-space: nowrap;">现场抠像字幕</span>
-                </el-row>
-              </el-col>
-              <el-col style="margin-left: 60px">
-                <div class="toolbar">
-                  <el-tooltip :content="projectionWindowOpen ? 'Close the projection window (⌘+C)' : 'Open the projection window (⌘+O)'" effect="light">
-                    <el-button size="small" type="primary" :icon="projectionWindowOpen ? 'el-icon-close' : 'el-icon-monitor'" @click="toggleWindow">
-                      {{ projectionWindowOpen ? 'CLOSE' : 'OPEN' }}
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip :content="isProjectionFullscreen ? 'Exit fullscreen mode (⌘+P)' : 'Project to external display and maximize (⌘+P)'" effect="light">
-                    <el-button size="small" type="success" :icon="isProjectionFullscreen ? 'el-icon-minus' : 'el-icon-full-screen'" @click="toggleProjectionFullscreen">
-                      {{ isProjectionFullscreen ? 'PROJECT NORMAL' : 'PROJECT FULLSCREEN' }}
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip content="Hide all contents on projection window temporarily (⌘+0)" effect="light">
-                    <el-button :type="muted ? 'danger' : 'plain'" size="small" icon="el-icon-circle-close" @click="mute">
-                      MUTE
-                    </el-button>
-                  </el-tooltip>
-                </div>
-              </el-col>
-            </el-row>
-          </el-col>
-          <el-col style="width: auto;">
-            <div style="float: right">
-              <el-tooltip content="Open GitHub Repository" effect="light">
-                <el-button size="small" type="info" icon="el-icon-link" @click="openGitHub" circle>
-                </el-button>
-              </el-tooltip>
-            </div>
-          </el-col>
-        </el-row>
+        <div class="header-brand">
+          <el-image class="header-logo" src="logo.png"></el-image>
+          <div class="header-brand-text">
+            <div class="header-title">Live Subs</div>
+            <div class="header-subtitle">现场抠像字幕</div>
+          </div>
+        </div>
+        <div class="toolbar" role="group" aria-label="Projection controls">
+          <el-tooltip :content="projectionWindowOpen ? 'Close the projection window (⌘+C)' : 'Open the projection window (⌘+O)'" effect="light">
+            <el-button size="small" type="primary" :icon="projectionWindowOpen ? 'IconClose' : 'IconMonitor'" @click="toggleWindow">
+              {{ projectionWindowOpen ? 'CLOSE' : 'OPEN' }}
+            </el-button>
+          </el-tooltip>
+          <el-tooltip :content="isProjectionFullscreen ? 'Exit fullscreen mode (⌘+P)' : 'Project to external display and maximize (⌘+P)'" effect="light">
+            <el-button size="small" type="success" :icon="isProjectionFullscreen ? 'IconMinus' : 'IconFullScreen'" @click="toggleProjectionFullscreen">
+              {{ isProjectionFullscreen ? 'PROJECT NORMAL' : 'PROJECT FULLSCREEN' }}
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="Hide all contents on projection window temporarily (⌘+0)" effect="light">
+            <el-button :type="muted ? 'danger' : ''" plain size="small" icon="IconCircleClose" @click="mute">
+              MUTE
+            </el-button>
+          </el-tooltip>
+        </div>
+        <el-tooltip content="Open GitHub Repository" effect="light">
+          <el-button class="header-repository" size="small" type="info" icon="IconLink" aria-label="Open GitHub repository" @click="openGitHub" circle />
+        </el-tooltip>
       </el-header>
       <el-container>
         <el-aside class="left">
           <el-menu :default-active="$route.fullPath" :default-openeds="openMenu" router>
-            <el-menu-item index="/"><i class="el-icon-house"></i>Dashboard</el-menu-item>
-            <el-submenu index="/lowerthirds" @contextmenu.native="showLowerThirdsMenu">
-              <template slot="title">
-                <i class="el-icon-bottom-left"></i>
+            <el-menu-item index="/"><el-icon><IconHouse /></el-icon>Dashboard</el-menu-item>
+            <el-sub-menu index="/lowerthirds" @contextmenu="showLowerThirdsMenu">
+              <template #title>
+                <el-icon><IconBottomLeft /></el-icon>
                 <span>Lower Thirds</span>
               </template>
-              <el-menu-item :index="'/lowerthird/' + template.id" v-for="template in lowerThirds" :key="template.id" class="episodeCell" :class="{activeItem: currentLowerThirdTemplateId === template.id}" style="padding-left: 25px !important; padding-top: 2px !important; padding-bottom: 2px !important;" @contextmenu.native="showLowerThirdItemMenu($event, template)">
-                <i class="el-icon-price-tag" style="margin-right: 8px; color: #909399;"></i>
+              <el-menu-item :index="'/lowerthird/' + template.id" v-for="template in lowerThirds" :key="template.id" class="episodeCell" :class="{activeItem: currentLowerThirdTemplateId === template.id}" style="padding-left: 25px !important; padding-top: 2px !important; padding-bottom: 2px !important;" @contextmenu="showLowerThirdItemMenu($event, template)">
+                <el-icon style="margin-right: 8px; color: #909399;"><IconPriceTag /></el-icon>
                 <p class="episodeCellParagraph" style="display: inline;">
                   {{template.title}}
                 </p>
               </el-menu-item>
-            </el-submenu>
-            <el-submenu index="/episodes" @contextmenu.native="showSubtitlesMenu">
-              <template slot="title">
-                <i class="el-icon-document-copy"></i>
+            </el-sub-menu>
+            <el-sub-menu index="/episodes" @contextmenu="showSubtitlesMenu">
+              <template #title>
+                <el-icon><IconDocumentCopy /></el-icon>
                 <span>Subtitles</span>
               </template>
-              <el-menu-item :index="'/episode/' + episode.id" v-for="episode in episodes" :key="episode.id" class="episodeCell" :class="{activeItem: currentSubtitleEpisodeId === episode.id}" style="padding-left: 25px !important; padding-top: 2px !important; padding-bottom: 2px !important;" @contextmenu.native="showSubtitleItemMenu($event, episode)">
-                <i class="el-icon-tickets" style="margin-right: 8px; color: #909399;"></i>
+              <el-menu-item :index="'/episode/' + episode.id" v-for="episode in episodes" :key="episode.id" class="episodeCell" :class="{activeItem: currentSubtitleEpisodeId === episode.id}" style="padding-left: 25px !important; padding-top: 2px !important; padding-bottom: 2px !important;" @contextmenu="showSubtitleItemMenu($event, episode)">
+                <el-icon style="margin-right: 8px; color: #909399;"><IconTickets /></el-icon>
                 <p class="episodeCellParagraph" style="display: inline;">
                   {{episode.title}}
                 </p>
               </el-menu-item>
-            </el-submenu>
+            </el-sub-menu>
             <el-menu-item index="/images" :class="{activeItem: currentImageId != null}">
-              <i class="el-icon-picture-outline"></i>
-              <span slot="title">Image/Video</span>
+              <el-icon><IconPicture /></el-icon>
+              Image/Video
             </el-menu-item>
             <el-menu-item index="/preferences">
-              <i class="el-icon-setting"></i>
-              <span slot="title">Preferences</span>
+              <el-icon><IconSetting /></el-icon>
+              Preferences
             </el-menu-item>
           </el-menu>
         </el-aside>
@@ -89,7 +72,7 @@
           <el-main class="main">
             <router-view></router-view>
             <div style="position: fixed; bottom: 10px; left: 10px; font-size: 10px; color: #999; z-index: 1000;">
-              v250818a
+              v{{ appVersion }}
             </div>
           </el-main>
           
@@ -123,7 +106,7 @@
               @mouseout="$event.target.style.backgroundColor = 'transparent'"
               @click="handleContextMenuClick(item.action)"
             >
-              <i :class="item.icon" style="margin-right: 8px;"></i>
+              <el-icon style="margin-right: 8px;"><component :is="item.icon" /></el-icon>
               {{ item.label }}
             </div>
           </div>
@@ -135,14 +118,16 @@
 
 <script>
 import { mapFields } from 'vuex-map-fields';
-import { MessageBox } from 'element-ui';
+import { ElMessageBox as MessageBox } from 'element-plus';
 import { nanoid } from 'nanoid';
-const { ipcRenderer } = window.require('electron');
+import { version } from '../package.json';
+const ipcRenderer = window.liveSubs;
 
 export default {
   name: 'app',
   data() {
     return {
+      appVersion: version,
       openMenu: ['/episodes', '/lowerthirds'],
       muted: false,
       projectionWindowOpen: false,
@@ -169,19 +154,9 @@ export default {
     ]),
   },
   created() {
-    ipcRenderer.on("nextSubtitle", () => {
-      // Get current episode ID from route if on episode page
-      const routeEpisodeId = this.$route.path.startsWith('/episode/') ? this.$route.params.id : null;
-      this.$store.dispatch("nextSubtitle", routeEpisodeId);
-      this.scrollToCurrentItem();
-    });
-    ipcRenderer.on("previousSubtitle", () => {
-      // Get current episode ID from route if on episode page
-      const routeEpisodeId = this.$route.path.startsWith('/episode/') ? this.$route.params.id : null;
-      this.$store.dispatch("previousSubtitle", routeEpisodeId);
-      this.scrollToCurrentItem();
-    });
-    ipcRenderer.on("muteStatus", (event, arg) => {
+    ipcRenderer.on("nextSubtitle", () => this.navigateSubtitle("nextSubtitle"));
+    ipcRenderer.on("previousSubtitle", () => this.navigateSubtitle("previousSubtitle"));
+    ipcRenderer.on("muteStatus", (arg) => {
       this.muted = arg;
     });
     ipcRenderer.on("showProjection", () => {
@@ -202,7 +177,7 @@ export default {
     ipcRenderer.on("projectionWindowClosed", () => {
       this.projectionWindowOpen = false;
     });
-    ipcRenderer.on("projectionFullscreenChanged", (event, isFullscreen) => {
+    ipcRenderer.on("projectionFullscreenChanged", (isFullscreen) => {
       this.isProjectionFullscreen = isFullscreen;
     });
     ipcRenderer.on("openPreferences", () => {
@@ -213,23 +188,26 @@ export default {
     });
   },
   mounted() {
-    window.onkeyup = e => {
-      if(e.keyCode == 32 || e.key === " ") {
-        if (e.target.nodeName !== "INPUT" && e.target.nodeName !== "TEXTAREA") {
-          // Get current episode ID from route if on episode page
-          const routeEpisodeId = this.$route.path.startsWith('/episode/') ? this.$route.params.id : null;
-          this.$store.dispatch("nextSubtitle", routeEpisodeId);
-          this.scrollToCurrentItem();
-        }
-      }
-    }
-    window.onkeydown = e => {
-      if(e.keyCode == 32 && e.target == document.body) {
-        e.preventDefault();
-      }
-    }
+    window.addEventListener("keydown", this.handleSubtitleSpace, true);
+  },
+  beforeUnmount() {
+    window.removeEventListener("keydown", this.handleSubtitleSpace, true);
   },
   methods: {
+    handleSubtitleSpace(event) {
+      if (event.key !== " " || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      const target = event.target;
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || target.closest('input, textarea, select, [role="dialog"]'))) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) this.navigateSubtitle("nextSubtitle");
+    },
+    navigateSubtitle(action) {
+      const episodeId = this.$route.name === "episode" ? this.$route.params.id : null;
+      this.$store.dispatch(action, episodeId);
+    },
     addNewEpisode() {
       MessageBox.prompt("Give it a name", "New Subtitle").then(response => {
         const name = response.value;
@@ -312,7 +290,6 @@ export default {
       ipcRenderer.send("openExternal", "https://github.com/cxhawk/liveSubs");
     },
     async saveSubtitleToFile(episode) {
-      const { ipcRenderer } = window.require('electron');
       
       // Check if export path is set
       if (!this.$store.state.settings.subtitleExportPath) {
@@ -335,12 +312,11 @@ export default {
         
         // Create safe filename
         const safeFileName = episode.title.replace(/[<>:"/\\|?*]/g, '_') + '.txt';
-        const path = require('path');
-        const filePath = path.join(this.$store.state.settings.subtitleExportPath, safeFileName);
         
         // Save file
         const result = await ipcRenderer.invoke('saveSubtitleFile', {
-          filePath: filePath,
+          directory: this.$store.state.settings.subtitleExportPath,
+          fileName: safeFileName,
           content: content
         });
         
@@ -413,23 +389,18 @@ export default {
         
         // Create safe filename
         const safeFileName = episode.title.replace(/[<>:"/\\\\|?*]/g, '_') + '.txt';
-        const path = require('path');
-        const filePath = path.join(this.$store.state.settings.subtitleExportPath, safeFileName);
-        
-        // Check if file already exists
-        const fs = require('fs');
-        if (fs.existsSync(filePath)) {
-          this.$message.warning(`File "${safeFileName}" already exists. Use "Export to File" to overwrite.`);
-          return;
-        }
         
         // Save file
         const result = await ipcRenderer.invoke('saveSubtitleFile', {
-          filePath: filePath,
-          content: content
+          directory: this.$store.state.settings.subtitleExportPath,
+          fileName: safeFileName,
+          content,
+          overwrite: false
         });
         
-        if (result.success) {
+        if (result.alreadyExists) {
+          this.$message.warning(`File "${safeFileName}" already exists. Use "Export to File" to overwrite.`);
+        } else if (result.success) {
           this.$message.success(`Subtitle converted and saved as: ${safeFileName}`);
         } else {
           this.$message.error('Failed to convert subtitle to file: ' + result.error);
@@ -439,16 +410,7 @@ export default {
         console.error('Error converting subtitle to file:', error);
       }
     },
-    scrollToCurrentItem() {
-      setTimeout(() => {
-        const element = document.querySelector(".current-row");
-        if (element) {
-          element.scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
-        }
-      }, 100);
-    },
     async importSubtitleFile() {
-      const { ipcRenderer } = window.require('electron');
       
       try {
         // Show file selection dialog
@@ -493,10 +455,6 @@ export default {
           // Find the position of first non-empty line in the original lines array
           const titleLineIndex = lines.findIndex(line => line.trim() === nonEmptyLines[0].trim());
           subtitleLines = lines.slice(titleLineIndex + 1); // Skip first line used as title
-        } else {
-          // Fallback to filename if no content
-          const path = require('path');
-          subtitleName = path.basename(filePath, path.extname(filePath));
         }
         
         // Remove trailing empty lines
@@ -570,13 +528,13 @@ export default {
       this.contextMenuType = 'lowerthirds';
       this.selectedItem = null;
       this.contextMenuItems = [
-        { label: 'New Lower Third', icon: 'el-icon-plus', action: 'new' },
+        { label: 'New Lower Third', icon: 'IconPlus', action: 'new' },
         { 
           label: this.lowerThirdSortAscending ? 'Reorder alphabetically (A-Z)' : 'Reorder alphabetically (Z-A)', 
-          icon: this.lowerThirdSortAscending ? 'el-icon-sort-up' : 'el-icon-sort-down', 
+          icon: this.lowerThirdSortAscending ? 'IconSortUp' : 'IconSortDown',
           action: 'sort' 
         },
-        { label: 'Clear All', icon: 'el-icon-delete', action: 'clear' }
+        { label: 'Clear All', icon: 'IconDelete', action: 'clear' }
       ];
       this.contextMenuX = event.clientX;
       this.contextMenuY = event.clientY;
@@ -592,15 +550,15 @@ export default {
       this.contextMenuType = 'subtitles';
       this.selectedItem = null;
       this.contextMenuItems = [
-        { label: 'New Subtitle', icon: 'el-icon-plus', action: 'new' },
-        { label: 'Import a file', icon: 'el-icon-upload2', action: 'import' },
-        { label: 'Save All', icon: 'el-icon-download', action: 'saveAll' },
+        { label: 'New Subtitle', icon: 'IconPlus', action: 'new' },
+        { label: 'Import a file', icon: 'IconUpload', action: 'import' },
+        { label: 'Save All', icon: 'IconDownload', action: 'saveAll' },
         { 
           label: this.subtitleSortAscending ? 'Reorder alphabetically (A-Z)' : 'Reorder alphabetically (Z-A)', 
-          icon: this.subtitleSortAscending ? 'el-icon-sort-up' : 'el-icon-sort-down', 
+          icon: this.subtitleSortAscending ? 'IconSortUp' : 'IconSortDown',
           action: 'sort' 
         },
-        { label: 'Clear All', icon: 'el-icon-delete', action: 'clear' }
+        { label: 'Clear All', icon: 'IconDelete', action: 'clear' }
       ];
       this.contextMenuX = event.clientX;
       this.contextMenuY = event.clientY;
@@ -617,10 +575,10 @@ export default {
       this.contextMenuType = 'subtitle-item';
       this.selectedItem = episode;
       this.contextMenuItems = [
-        { label: 'Rename', icon: 'el-icon-edit', action: 'rename' },
-        { label: 'Export to File', icon: 'el-icon-download', action: 'export' },
-        { label: 'Convert to file', icon: 'el-icon-document-add', action: 'convert' },
-        { label: 'Remove from the list', icon: 'el-icon-remove', action: 'remove' }
+        { label: 'Rename', icon: 'IconEdit', action: 'rename' },
+        { label: 'Export to File', icon: 'IconDownload', action: 'export' },
+        { label: 'Convert to file', icon: 'IconDocumentAdd', action: 'convert' },
+        { label: 'Remove from the list', icon: 'IconRemove', action: 'remove' }
       ];
       this.contextMenuX = event.clientX;
       this.contextMenuY = event.clientY;
@@ -637,8 +595,8 @@ export default {
       this.contextMenuType = 'lowerthird-item';
       this.selectedItem = template;
       this.contextMenuItems = [
-        { label: 'Rename', icon: 'el-icon-edit', action: 'rename' },
-        { label: 'Delete', icon: 'el-icon-delete', action: 'delete' }
+        { label: 'Rename', icon: 'IconEdit', action: 'rename' },
+        { label: 'Delete', icon: 'IconDelete', action: 'delete' }
       ];
       this.contextMenuX = event.clientX;
       this.contextMenuY = event.clientY;
@@ -865,9 +823,13 @@ export default {
     font-family: "Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","微软雅黑",Arial,sans-serif;
   }
   .top {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1.5vw, 16px);
     background-color: #272f3f;
     color: white;
-    height: var(--top-height) !important;;
+    --el-header-height: var(--top-height);
+    --el-header-padding: 0 clamp(10px, 2vw, 20px);
   }
   .left {
     background-color: #1e222d;
@@ -885,8 +847,8 @@ export default {
   }
   .el-menu-item:focus,
   .el-menu-item:hover,
-  .el-submenu__title:focus,
-  .el-submenu__title:hover {
+  .el-sub-menu__title:focus,
+  .el-sub-menu__title:hover {
     background-color: #272f3f !important;
   }
   .el-menu-item.is-active {
@@ -911,9 +873,46 @@ export default {
   .activeItem {
     color: rgb(255, 90, 90) !important;
   }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 2vw, 20px);
+    min-width: 0;
+  }
+  .header-logo {
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+  .header-brand-text {
+    min-width: 0;
+  }
+  .header-title,
+  .header-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .header-subtitle {
+    font-size: 14px;
+    font-weight: 300;
+    color: lightgray;
+  }
   .toolbar {
     display: flex;
-    gap: 8px;
     align-items: center;
+    flex: none;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  .toolbar .el-button + .el-button {
+    margin-inline-start: 0;
+  }
+  .header-repository {
+    flex: none;
   }
 </style>

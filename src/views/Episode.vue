@@ -1,65 +1,54 @@
 <template>
   <div>
-    <el-row :gutter="10" type="flex" justify="end">
-      <el-col>
-        <span style="font-size: 16px">{{ currentEpisode.title }}</span>
-        <br>
-        <span style="font-size: 12px; color: #909399;">{{ currentEpisode.lyrics ? currentEpisode.lyrics.length : 0 }} lines</span>
-      </el-col>
-      <el-col style="width: 110px">
+    <div class="episode-header">
+      <div class="episode-heading">
+        <div>{{ currentEpisode.title }}</div>
+        <div class="episode-line-count">{{ currentEpisode.lyrics ? currentEpisode.lyrics.length : 0 }} lines</div>
+      </div>
+      <div class="content-toolbar" role="group" aria-label="Subtitle editing">
         <el-tooltip content="deactivate subtitle (⌘+2)" placement="bottom" effect="light">
-          <el-button icon="el-icon-close" size="small" type="danger" @click="clear" :disabled="currentSubtitleEpisodeId !== currentEpisode.id"
-            >Clear
-          </el-button>
+          <el-button icon="IconClose" size="small" type="danger" @click="clear" :disabled="currentSubtitleEpisodeId !== currentEpisode.id">Clear</el-button>
         </el-tooltip>
-      </el-col>
-      <el-col style="width: 120px">
-        <el-button icon="el-icon-plus" size="small" @click="importLines"
-          >Add Lines
-        </el-button>
-      </el-col>
-      <el-col style="width: 120px">
+        <el-button icon="IconPlus" size="small" @click="importLines">Add Lines</el-button>
         <el-popconfirm title="Are you sure？" @confirm="removeAll">
-          <el-button icon="el-icon-delete" size="small" slot="reference"
-            >Remove All</el-button
-          >
+          <template #reference>
+            <el-button icon="IconDelete" size="small">Remove All</el-button>
+          </template>
         </el-popconfirm>
-      </el-col>
-      <el-col style="width: 90px">
-        <el-button icon="el-icon-download" size="small" @click="saveToFile"
-          >Save</el-button>
-      </el-col>
-    </el-row>
+        <el-button icon="IconDownload" size="small" @click="saveToFile">Save</el-button>
+      </div>
+    </div>
     <span style="font-size: 12px; color: gray">Click to show a line, press spacebar go next or ⌘ + ←/→ to move around</span>
     <el-table
       :data="currentEpisode.lyrics"
       style="width: 100%; margin-top: 10px"
       v-if="currentEpisode.lyrics"
-      highlight-current-row
-      @current-change="currentChanged"
+      :row-class-name="subtitleRowClass"
+      @row-click="showLine"
       ref="table"
       row-key="id"
-      :current-row-key="currentSubtitleId"
     >
       <el-table-column type="index" width="50"> </el-table-column>
       <el-table-column prop="text" label="Text"> </el-table-column>
-      <el-table-column fixed="right" label="Action" width="160">
-        <template slot-scope="scope">
-          <el-tooltip content="insert new item before this">
-            <el-button @click="insertLine(scope.row, $event)" type="text" size="small" icon="el-icon-s-unfold"></el-button>
-          </el-tooltip>
-          <el-tooltip content="edit this item">
-            <el-button @click="editLine(scope.row, $event)" type="text" size="small" icon="el-icon-edit"></el-button>
-          </el-tooltip>
-          <el-tooltip content="delete this item">
-            <el-button @click="removeLine(scope.row, $event)" type="text" size="small" icon="el-icon-delete"></el-button>
-          </el-tooltip>
-          <el-tooltip content="add one empty line above">
-            <el-button @click="addEmptyLineAbove(scope.row, $event)" type="text" size="small" icon="el-icon-top"></el-button>
-          </el-tooltip>
-          <el-tooltip content="add one empty line below">
-            <el-button @click="addEmptyLineBelow(scope.row, $event)" type="text" size="small" icon="el-icon-bottom"></el-button>
-          </el-tooltip>
+      <el-table-column fixed="right" label="Action" align="center" width="160">
+        <template #default="scope">
+          <div class="subtitle-row-actions" role="group" aria-label="Subtitle row actions">
+            <el-tooltip content="Insert line before this one" popper-class="subtitle-action-tooltip">
+              <el-button @click="insertLine(scope.row, $event)" link size="small" icon="IconFold" aria-label="Insert line before this one" />
+            </el-tooltip>
+            <el-tooltip content="Edit line" popper-class="subtitle-action-tooltip">
+              <el-button @click="editLine(scope.row, $event)" link size="small" icon="IconEdit" aria-label="Edit line" />
+            </el-tooltip>
+            <el-tooltip content="Delete line" popper-class="subtitle-action-tooltip">
+              <el-button @click="removeLine(scope.row, $event)" link size="small" icon="IconDelete" aria-label="Delete line" />
+            </el-tooltip>
+            <el-tooltip content="Add empty line above" popper-class="subtitle-action-tooltip">
+              <el-button @click="addEmptyLineAbove(scope.row, $event)" link size="small" icon="IconTop" aria-label="Add empty line above" />
+            </el-tooltip>
+            <el-tooltip content="Add empty line below" popper-class="subtitle-action-tooltip">
+              <el-button @click="addEmptyLineBelow(scope.row, $event)" link size="small" icon="IconBottom" aria-label="Add empty line below" />
+            </el-tooltip>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -71,7 +60,7 @@
         <el-button type="danger" size="small" @click="deleteEpisode">Delete</el-button>
       </el-col>
     </el-row>
-    <el-dialog title="Add Lines" :visible.sync="importDialogVisible" width="70%" :close-on-click-modal="false">
+    <el-dialog title="Add Lines" v-model="importDialogVisible" width="70%" :close-on-click-modal="false">
       <el-input
         type="textarea"
         :autosize="{ minRows: 5, maxRows: 20 }"
@@ -80,12 +69,12 @@
       ></el-input>
       <el-row style="margin-top: 10px" :gutter="10">
         <el-col :span="6">
-          <el-button @click="removeAllSymbols" size="small" icon="el-icon-delete">
+          <el-button @click="removeAllSymbols" size="small" icon="IconDelete">
             Remove All Symbols
           </el-button>
         </el-col>
         <el-col :span="12">
-          <el-button @click="removeEmptyLines" size="small" icon="el-icon-remove">
+          <el-button @click="removeEmptyLines" size="small" icon="IconRemove">
             Remove Empty Lines
           </el-button>
         </el-col>
@@ -108,22 +97,22 @@
           </el-row>
         </el-col>
         <el-col :span="9">
-          <el-button @click="breakLongLines" size="small" icon="el-icon-s-unfold">
+          <el-button @click="breakLongLines" size="small" icon="IconFold">
             Break Long Lines
           </el-button>
         </el-col>
       </el-row>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="importDialogVisible = false" size="small"
           >Cancel</el-button
         >
         <el-button type="primary" @click="importConfirm" size="small"
           >Confirm</el-button
         >
-      </span>
+      </span></template>
     </el-dialog>
     
-    <el-dialog title="Edit Line" :visible.sync="editDialogVisible" width="70%" :close-on-click-modal="false">
+    <el-dialog title="Edit Line" v-model="editDialogVisible" width="70%" :close-on-click-modal="false">
       <el-input
         ref="editInput"
         v-model="editText"
@@ -131,19 +120,19 @@
       ></el-input>
       <el-row style="margin-top: 10px">
         <el-col>
-          <el-button @click="splitLineAtCursor" size="small" icon="el-icon-s-unfold">
+          <el-button @click="splitLineAtCursor" size="small" icon="IconFold">
             Split into 2 lines from cursor position
           </el-button>
         </el-col>
       </el-row>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="editDialogVisible = false" size="small"
           >Cancel</el-button
         >
         <el-button type="primary" @click="confirmEdit" size="small"
           >Confirm</el-button
         >
-      </span>
+      </span></template>
     </el-dialog>
   </div>
 </template>
@@ -151,8 +140,8 @@
 <script>
 import { mapFields } from "vuex-map-fields";
 import { nanoid } from 'nanoid';
-import { MessageBox } from 'element-ui';
-const { ipcRenderer } = window.require('electron');
+import { ElMessageBox as MessageBox } from 'element-plus';
+const ipcRenderer = window.liveSubs;
 
 export default {
   data() {
@@ -174,8 +163,39 @@ export default {
     currentEpisode() {
       return this.episodes.find((ep) => ep.id === this.$route.params.id);
     },
+    activeLineId() {
+      return this.currentSubtitleEpisodeId === this.$route.params.id ? this.currentSubtitleId : null;
+    },
+  },
+  watch: {
+    activeLineId: {
+      handler: "keepActiveLineVisible",
+      flush: "post",
+    },
+  },
+  mounted() {
+    this.keepActiveLineVisible();
   },
   methods: {
+    subtitleRowClass({ row }) {
+      return row.id === this.activeLineId ? "current-row" : "";
+    },
+    keepActiveLineVisible() {
+      if (this.activeLineId == null) return;
+      const table = this.$refs.table?.$el;
+      const row = table?.querySelector("tbody tr.current-row");
+      const viewport = table?.closest(".main");
+      if (!row || !viewport) return;
+
+      const rowBounds = row.getBoundingClientRect();
+      const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
+      const viewportBottom = viewportTop + viewport.clientHeight;
+      if (rowBounds.top < viewportTop || rowBounds.height > viewport.clientHeight) {
+        viewport.scrollTop += rowBounds.top - viewportTop;
+      } else if (rowBounds.bottom > viewportBottom) {
+        viewport.scrollTop += rowBounds.bottom - viewportBottom;
+      }
+    },
     clear() {
       this.$store.dispatch("showSubtitle", {episodeId: null, lyricsId: null});
     },
@@ -255,7 +275,7 @@ export default {
     splitLineAtCursor() {
       if (!this.editingRow || !this.$refs.editInput) return;
       
-      const input = this.$refs.editInput.$refs.input;
+      const input = this.$refs.editInput.input;
       const cursorPosition = input.selectionStart;
       const text = this.editText;
       
@@ -347,7 +367,7 @@ export default {
         return (element.id === row.id);
       });
     },
-    currentChanged(row) {
+    showLine(row) {
       this.$store.dispatch("showSubtitle", {episodeId: this.$route.params.id, lyricsId: row.id});
     },
     rename() {
@@ -481,12 +501,11 @@ export default {
         
         // Create safe filename
         const safeFileName = episode.title.replace(/[<>:"/\\|?*]/g, '_') + '.txt';
-        const path = require('path');
-        const filePath = path.join(this.$store.state.settings.subtitleExportPath, safeFileName);
         
         // Save file
         const result = await ipcRenderer.invoke('saveSubtitleFile', {
-          filePath: filePath,
+          directory: this.$store.state.settings.subtitleExportPath,
+          fileName: safeFileName,
           content: content
         });
         
@@ -521,12 +540,11 @@ export default {
         
         // Create safe filename
         const safeFileName = this.currentEpisode.title.replace(/[<>:"/\\|?*]/g, '_') + '.txt';
-        const path = require('path');
-        const filePath = path.join(this.$store.state.settings.subtitleExportPath, safeFileName);
         
         // Save file
         const result = await ipcRenderer.invoke('saveSubtitleFile', {
-          filePath: filePath,
+          directory: this.$store.state.settings.subtitleExportPath,
+          fileName: safeFileName,
           content: content
         });
         
@@ -545,5 +563,39 @@ export default {
 </script>
 
 <style scoped>
+.episode-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.episode-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.episode-line-count {
+  font-size: 12px;
+  color: #909399;
+}
+
+.subtitle-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.subtitle-row-actions .el-button {
+  flex: 0 0 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+}
+
+:global(.subtitle-action-tooltip) {
+  pointer-events: none;
+}
 
 </style>

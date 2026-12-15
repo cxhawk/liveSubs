@@ -9,7 +9,7 @@ Download binaries from the [release pages](https://github.com/cxhawk/liveSubs/re
 - Design multiple lower third templates with background image and text format.
 - Put any picture or video on screen with the positions and sizes of your choice.
 - Use keyboard shortcut keys to control the display content.
-- Available on macOS, Windows and Raspbian.
+- Available on Apple Silicon Macs, 64-bit Windows, and 64-bit Raspberry Pi OS.
 
 ## Tutorial
 1. Launch app on your computer and then press Ctrl/Command + O to open the projection window (green screen)
@@ -17,6 +17,10 @@ Download binaries from the [release pages](https://github.com/cxhawk/liveSubs/re
 3. To show subtitles: in the main window, click on the + button in the subtitle section to add an episode (song/program/piece).
 4. To show lower third, click on the + button in the lower third section to add an template. It will give you a default look, but you can customize it in the settings in it.
 5. Click on an item in the table to show it, press Ctrl/Command + 1 or 2 to clear lower third or subtitles. If you want to temporarily hide everything, you can press Ctrl/Command + 0 to toggle the mute state.
+
+## Syphon output on Apple Silicon
+
+Enable **Preferences → General → Syphon Output** and select **Live Subs** in your Syphon receiver. The feed has a transparent background and carries subtitles, lower thirds, and media. Set **Syphon Resolution** to match your composition. Choose 1280 × 720 for a 720p Resolume composition or 1920 × 1080 for 1080p. The feed runs while Live Subs is open, even when the projection window is closed. The Mute control blanks both outputs.
 
 ## Screenshots
 
@@ -35,18 +39,26 @@ subtitle on projection window
 default lower third on projection window
 <img width="2048" alt="Screen Shot 2021-09-17 at 3 05 15 PM" src="https://user-images.githubusercontent.com/14524765/133858584-5293eb18-251a-48b0-8139-6a3eba07430c.png">
 
-## Compile from sources
-This project is based on Electron + ElementUI + PIXI. Make sure you have nodejs v14 (required) installed and then run:
-```
+## Build from source
+
+Live Subs uses Electron, Vue 3, Vite, Element Plus, and PixiJS. Install Node.js 24 LTS with nvm, then install the locked dependencies.
+
+```sh
 nvm use
-npm install
-```
-Compiles and hot-reloads for development
-```
-npm run electron:serve
-```
-Compiles for production
-```
-npm run electron:build
+npm ci
 ```
 
+Start both the Vite development server and the Electron app.
+
+```sh
+npm run electron:serve
+```
+
+Check the source and build a local desktop package. The macOS build produces an Apple Silicon ZIP in `dist_electron` and requires macOS 13 or later. The Linux AppImage targets ARM64, which requires 64-bit Raspberry Pi OS on Raspberry Pi hardware.
+
+```sh
+npm run lint
+npm run electron:build -- --publish never
+```
+
+For signed and notarized macOS builds, configure a Developer ID Application identity and [electron-builder's notarization credentials](https://www.electron.build/docs/features/code-signing/notarization/).

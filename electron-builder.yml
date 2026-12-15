@@ -1,0 +1,38 @@
+appId: com.maizesoft.livesubs
+productName: LiveSubs
+directories:
+  output: dist_electron
+files:
+  - dist/**/*
+  - src/background.cjs
+  - src/preload.cjs
+  - "!node_modules/electron-syphon/Frameworks/**"
+afterPack: build/restore-syphon-framework.cjs
+mac:
+  files:
+    - src/syphon-framework.cjs
+  asarUnpack:
+    - "**/node_modules/electron-syphon/prebuilds/**"
+  icon: build/icons/icon_512x512.png
+  target:
+    target: zip
+    arch: arm64
+  hardenedRuntime: true
+  provisioningProfile: build/provisioning/LiveSubsDevIDApp.provisionprofile
+  entitlements: build/provisioning/mac.entitlement
+  entitlementsInherit: build/provisioning/mac.entitlement
+  extraFiles:
+    - from: node_modules/electron-syphon/Frameworks/Syphon.framework
+      to: Frameworks/Syphon.framework
+  extraResources:
+    - from: vendor/electron-syphon-MIT.txt
+      to: electron-syphon-MIT.txt
+win:
+  files:
+    - "!node_modules/electron-syphon/**"
+linux:
+  files:
+    - "!node_modules/electron-syphon/**"
+  target:
+    target: AppImage
+    arch: arm64

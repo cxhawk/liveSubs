@@ -1,14 +1,9 @@
-const path = require('path');
-const currentPath = path.resolve(__dirname, '..', '..', 'app.asar', 'js');
-//console.log(currentPath);
-module.paths.push(currentPath);
+import FontFaceObserver from 'fontfaceobserver';
+import * as PIXI from 'pixi.js';
 
-const FontFaceObserver = require('fontfaceobserver');
-import * as PIXI from './pixi.js';
-
-let app = new PIXI.Application({
-	width: 1920, height: 1080, backgroundAlpha: 0, autoDensity: true, resolution: 1, resizeTo: window
-});
+const app = new PIXI.Application();
+const ipcRenderer = window.liveSubs;
+const projectionScene = new PIXI.Container();
 let subtitle = new PIXI.Text();
 let lowerThird = new PIXI.Container();
 let lowerThirdHeader = new PIXI.Text();
@@ -18,6 +13,8 @@ let lowerThirdBg = null, lowerThirdBg1 = null, lowerThirdBg2 = null, lowerThirdB
 let lowerThirdAnimation = {animating: false, startTime: 0};
 let imageContainer = new PIXI.Container();
 let imageTexture = null;
+let imageRequest = 0;
+let lowerThirdRequest = 0;
 
 const defaultFont = "Alibaba PuHuiTi 2.0";
 let settings = {
@@ -41,9 +38,11 @@ let settings = {
 };
 let currentLowerThirdTemplateId = null;
 
-window.onload = function () {
-	const { ipcRenderer } = window.require('electron');
-
+async function initializeProjection() {
+	await app.init({
+		backgroundAlpha: 0, autoDensity: true, resolution: 1, resizeTo: window,
+		preference: 'webgl'
+	});
 	initPIXI();
 	// mouse and key handler
 	document.body.addEventListener('dblclick', () => {
@@ -59,10 +58,11 @@ window.onload = function () {
 		}
 	}
 	// events from electron
-	ipcRenderer.on("showLowerThird", (event, arg) => {
-		if (arg && arg.templateId) {
-			console.log("showLowerThird");
-			console.log(arg);
+	ipcRenderer.on("setMuted", muted => {
+		projectionScene.visible = !muted;
+	});
+	ipcRenderer.on("showLowerThird", (arg) => {
+		if (arg?.templateId && arg.item) {
 			currentLowerThirdTemplateId = arg.templateId;
 			lowerThirdHeader.text = arg.item.title;
 			lowerThirdDescription.text = arg.item.description;
@@ -72,42 +72,50 @@ window.onload = function () {
 			lowerThirdAnimation.startTime = performance.now();
 			updateLowerThird();
 		} else {
-			console.log("hide showLowerThird");
+			currentLowerThirdTemplateId = null;
+			lowerThirdRequest++;
 			lowerThird.visible = false;
 		}
 	});
-	ipcRenderer.on("showSubtitle", (event, arg) => {
+	ipcRenderer.on("showSubtitle", (arg) => {
 		if (arg) {
 			subtitle.text = arg.text;
 		} else {
 			subtitle.text = "";
 		}
 	});
-	ipcRenderer.on("showImage", (event, arg) => {
-		if (arg && arg.item) {
-			const url = arg.item.image;
-			imageContainer.removeChildren();
-			PIXI.Texture.fromURL(url).then(bgTexture => {
-				imageTexture = bgTexture;
-				let imageSprite = new PIXI.Sprite(bgTexture);
-				imageSprite.name = "image";
-				if (isVideo(url)) {
-					const videoControler = imageTexture.baseTexture.resource.source;
-					videoControler.loop = settings.imageLoop;
-					videoControler.currentTime = 0;
-					videoControler.play();
-				}
-				imageContainer.addChild(imageSprite);
-				layout();
-			}).catch(error => {
-				console.warn(error);
-			});
-		} else {
-			imageContainer.removeChildren();
+	ipcRenderer.on("showImage", async (arg) => {
+		const request = ++imageRequest;
+		if (imageTexture?.source.resource instanceof HTMLVideoElement) {
+			imageTexture.source.resource.pause();
+		}
+		imageContainer.removeChildren().forEach(sprite => sprite.destroy());
+		imageContainer.scale.set(1);
+		imageTexture = null;
+		if (!arg?.item) return;
+
+		const url = arg.item.image;
+		try {
+			const texture = await PIXI.Assets.load({ src: url, data: { autoPlay: false } });
+			if (request !== imageRequest) return;
+			imageTexture = texture;
+			imageContainer.addChild(new PIXI.Sprite(texture));
+			layout();
+
+			const video = texture.source.resource;
+			if (video instanceof HTMLVideoElement) {
+				video.loop = settings.imageLoop;
+				video.currentTime = 0;
+				await video.play();
+			}
+		} catch (error) {
+			console.warn('Unable to show media:', error);
 		}
 	});
-	ipcRenderer.on("updateSettings", (event, arg) => {
+	ipcRenderer.on("updateSettings", (arg) => {
 		settings = arg;
+		const video = imageTexture?.source.resource;
+		if (video instanceof HTMLVideoElement) video.loop = settings.imageLoop;
 		const fontToUse = arg.fontFamily || defaultFont;
 		const fontLoader = new FontFaceObserver(fontToUse, {weight: arg.fontWeight});
 		fontLoader.load().then(() => {
@@ -115,15 +123,13 @@ window.onload = function () {
 		}).catch(() => {
 			console.log("unable to load font: " + fontToUse);
 		}).finally(() => {
+			if (settings !== arg) return;
 			subtitle.style = {
 				fontFamily: fontToUse, 
 				fontSize: arg.fontSize,
 				fontWeight: arg.fontWeight,
-				stroke: arg.strokeColor,
-				strokeThickness: arg.strokeSize,
-				dropShadow: arg.addShadow,
-				dropShadowColor: arg.strokeColor,
-				dropShadowDistance: arg.strokeSize,
+				stroke: { color: arg.strokeColor, width: arg.strokeSize },
+				dropShadow: arg.addShadow ? { color: arg.strokeColor, distance: arg.strokeSize } : false,
 				fill: arg.color,
 				align: "center",
 				breakWords: true,
@@ -131,11 +137,14 @@ window.onload = function () {
 			updateLowerThird();
 		});
 	});
+	window.addEventListener('resize', layout);
+	ipcRenderer.send('projectionReady');
 }
 
 function initPIXI() {
-	app.stage.addChild(imageContainer);
-	app.stage.addChild(subtitle);
+	app.stage.addChild(projectionScene);
+	projectionScene.addChild(imageContainer);
+	projectionScene.addChild(subtitle);
 	app.ticker.add(() => {
 		if (lowerThirdAnimation.animating) {
 			const elapsedTime = performance.now() - lowerThirdAnimation.startTime;
@@ -149,19 +158,21 @@ function initPIXI() {
 
 	lowerThird.addChild(lowerThirdHeader);
 	lowerThird.addChild(lowerThirdDescription);
-	app.stage.addChild(lowerThird);
-	document.body.appendChild(app.view);
+	projectionScene.addChild(lowerThird);
+	document.body.appendChild(app.canvas);
 }
 
 // update lower third background texture and font style
 function updateLowerThird() {
+	const request = ++lowerThirdRequest;
 	const currentTemplate = settings.templates[currentLowerThirdTemplateId];
 
 	if (currentTemplate) {
 		const fontToUse = settings.fontFamily || defaultFont;
 		const fontLoader1 = new FontFaceObserver(fontToUse, {weight: 700});
 		const fontLoader2 = new FontFaceObserver(fontToUse, {weight: 300});
-		Promise.all([fontLoader1.load(), fontLoader2.load()]).finally(() => {
+		Promise.allSettled([fontLoader1.load(), fontLoader2.load()]).then(() => {
+			if (request !== lowerThirdRequest) return;
 			lowerThirdHeader.style = {
 				fontFamily: fontToUse, 
 				fontSize: currentTemplate.lowerThirdTitleFontSize,
@@ -174,26 +185,28 @@ function updateLowerThird() {
 				fontWeight: 300,
 				fill: currentTemplate.lowerThirdDescriptionColor,
 			};
-			PIXI.Texture.fromURL(currentTemplate.lowerThirdBg).then(bgTexture => {
+			PIXI.Assets.load(new URL(currentTemplate.lowerThirdBg, document.baseURI).href).then(bgTexture => {
+				if (request !== lowerThirdRequest) return;
 				lowerThird.removeChildren();
+				lowerThirdBg?.destroy();
+				for (const sprite of [lowerThirdBg1, lowerThirdBg2, lowerThirdBg3]) {
+					sprite?.destroy({ texture: true });
+				}
 				lowerThirdTexture = bgTexture;
 				const oneThirdOfWidth = Math.floor(bgTexture.width / 3);
 				
 				lowerThirdBg = new PIXI.Sprite(bgTexture);
-				const texture1 = bgTexture.clone();
-				texture1.frame = new PIXI.Rectangle(0, 0, oneThirdOfWidth, bgTexture.height);
+				const texture1 = new PIXI.Texture({ source: bgTexture.source, frame: new PIXI.Rectangle(0, 0, oneThirdOfWidth, bgTexture.height) });
 				lowerThirdBg1 = new PIXI.Sprite(texture1);
 				
 				lowerThird.addChild(lowerThirdBg);
 				lowerThird.addChild(lowerThirdBg1);
 		
-				const texture2 = bgTexture.clone();
-				texture2.frame = new PIXI.Rectangle(oneThirdOfWidth, 0, 10, bgTexture.height);
-				lowerThirdBg2 = new PIXI.TilingSprite(texture2, 300, bgTexture.height);
+				const texture2 = new PIXI.Texture({ source: bgTexture.source, frame: new PIXI.Rectangle(oneThirdOfWidth, 0, 10, bgTexture.height) });
+				lowerThirdBg2 = new PIXI.TilingSprite({ texture: texture2, width: 300, height: bgTexture.height });
 				lowerThird.addChild(lowerThirdBg2);
 		
-				const texture3 = bgTexture.clone();
-				texture3.frame = new PIXI.Rectangle(bgTexture.width - (oneThirdOfWidth * 2), 0, oneThirdOfWidth, bgTexture.height);
+				const texture3 = new PIXI.Texture({ source: bgTexture.source, frame: new PIXI.Rectangle(bgTexture.width - (oneThirdOfWidth * 2), 0, oneThirdOfWidth, bgTexture.height) });
 				lowerThirdBg3 = new PIXI.Sprite(texture3);
 				lowerThird.addChild(lowerThirdBg3);
 		
@@ -256,8 +269,8 @@ function layout() {
 		lowerThirdHeader.anchor.x = currentTemplate.lowerThirdTitleCenter ? 0.5: 0;
 		lowerThirdDescription.anchor.x = currentTemplate.lowerThirdDescriptionCenter ? 0.5: 0;
 
-		const metricsHeader = PIXI.TextMetrics.measureText(lowerThirdHeader.text, lowerThirdHeader.style);
-		const metricsDescription = PIXI.TextMetrics.measureText(lowerThirdDescription.text, lowerThirdDescription.style);
+		const metricsHeader = PIXI.CanvasTextMetrics.measureText(lowerThirdHeader.text, lowerThirdHeader.style);
+		const metricsDescription = PIXI.CanvasTextMetrics.measureText(lowerThirdDescription.text, lowerThirdDescription.style);
 		lowerThirdBg1.x = 0;
 		lowerThirdBg2.x = lowerThirdBg1.width;
 		let middleWidth = Math.max(metricsHeader.width, metricsDescription.width) + lowerThirdHeader.x + 20 - lowerThirdBg1.width - lowerThirdBg3.width;
@@ -316,9 +329,9 @@ function layout() {
 	}
 }
 
-function isVideo(url) {
-	const extension = url.split('.').pop().toLowerCase();
-  return extension == 'webm' || extension == 'mp4';
+try {
+	await initializeProjection();
+} catch (error) {
+	ipcRenderer.send('projectionError', error.message);
+	throw error;
 }
-
-window.onresize = layout;

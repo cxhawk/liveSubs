@@ -9,27 +9,27 @@
           </p>
           
           <div style="margin-bottom: 30px;">
-            <el-card shadow="hover" style="cursor: pointer; margin-bottom: 7.5px;" @click.native="$router.push('/preferences')">
+            <el-card shadow="hover" style="cursor: pointer; margin-bottom: 7.5px;" @click="$router.push('/preferences')">
               <div style="display: flex; align-items: center; padding: 10px 20px;">
-                <i class="el-icon-setting" style="font-size: 36px; color: #909399; margin-right: 20px;"></i>
+                <el-icon style="font-size: 36px; color: #909399; margin-right: 20px;"><IconSetting /></el-icon>
                 <div>
                   <h3 style="margin: 0; color: #303133;">Preferences</h3>
                 </div>
               </div>
             </el-card>
             
-            <el-card shadow="hover" style="cursor: pointer;margin-bottom: 7.5px;" @click.native="addNewTemplate">
+            <el-card shadow="hover" style="cursor: pointer;margin-bottom: 7.5px;" @click="addNewTemplate">
               <div style="display: flex; align-items: center; padding: 10px 20px;">
-                <i class="el-icon-bottom-left" style="font-size: 36px; color: #909399; margin-right: 20px;"></i>
+                <el-icon style="font-size: 36px; color: #909399; margin-right: 20px;"><IconBottomLeft /></el-icon>
                 <div>
                   <h3 style="margin: 0; color: #303133;">New Lower Third</h3>
                 </div>
               </div>
             </el-card>
 
-            <el-card shadow="hover" style="cursor: pointer; " @click.native="addNewEpisode">
+            <el-card shadow="hover" style="cursor: pointer; " @click="addNewEpisode">
               <div style="display: flex; align-items: center; padding: 10px 20px;">
-                <i class="el-icon-document-copy" style="font-size: 36px; color: #909399; margin-right: 20px;"></i>
+                <el-icon style="font-size: 36px; color: #909399; margin-right: 20px;"><IconDocumentCopy /></el-icon>
                 <div>
                   <h3 style="margin: 0; color: #303133;">New Subtitle</h3>
                 </div>
@@ -58,7 +58,7 @@
 
 <script>
 import { mapFields } from 'vuex-map-fields';
-import { MessageBox } from 'element-ui';
+import { ElMessageBox as MessageBox } from 'element-plus';
 import { nanoid } from 'nanoid';
 
 export default {

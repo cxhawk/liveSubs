@@ -3,21 +3,21 @@
     <el-row :gutter="10" type="flex" justify="end">
       <el-col>
         <el-tooltip content="deactivate lower third (⌘+1)" placement="bottom" effect="light">
-          <el-button icon="el-icon-close" size="small" type="danger" @click="clear" :disabled="currentLowerThirdId === null"
+          <el-button icon="IconClose" size="small" type="danger" @click="clear" :disabled="currentLowerThirdId === null"
             >Clear
           </el-button>
         </el-tooltip>
       </el-col>
       <el-col style="width: 120px">
-        <el-button icon="el-icon-plus" size="small" @click="importLines"
+        <el-button icon="IconPlus" size="small" @click="importLines"
           >Import Items
         </el-button>
       </el-col>
       <el-col style="width: 120px">
         <el-popconfirm title="Are you sure？" @confirm="removeAll">
-          <el-button icon="el-icon-delete" size="small" slot="reference"
-            >Remove All</el-button
-          >
+          <template #reference>
+            <el-button icon="IconDelete" size="small">Remove All</el-button>
+          </template>
         </el-popconfirm>
       </el-col>
     </el-row>
@@ -35,15 +35,15 @@
       <el-table-column prop="title" label="Title"> </el-table-column>
       <el-table-column prop="description" label="Description"> </el-table-column>
       <el-table-column fixed="right" label="Action" width="100">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tooltip content="insert new item before this">
-            <el-button @click="insertLine(scope.row, $event)" type="text" size="small" icon="el-icon-s-unfold"></el-button>
+            <el-button @click="insertLine(scope.row, $event)" link size="small" icon="IconFold"></el-button>
           </el-tooltip>
           <el-tooltip content="edit this item">
-            <el-button @click="editLine(scope.row, $event)" type="text" size="small" icon="el-icon-edit"></el-button>
+            <el-button @click="editLine(scope.row, $event)" link size="small" icon="IconEdit"></el-button>
           </el-tooltip>
           <el-tooltip content="delete this item">
-            <el-button @click="removeLine(scope.row, $event)" type="text" size="small" icon="el-icon-delete"></el-button>
+            <el-button @click="removeLine(scope.row, $event)" link size="small" icon="IconDelete"></el-button>
           </el-tooltip>
         </template>
       </el-table-column>
@@ -53,8 +53,8 @@
       <el-form-item label="Background Image">
         <el-image :src="settings.lowerThirdBg" fit="contain"></el-image>
         <el-input v-model="settings.lowerThirdBg" @change="update" readonly>
-          <el-button slot="prepend" @click="resetImage">Default</el-button>
-          <el-button slot="append" icon="el-icon-search" @click="locateImage">Browse</el-button>
+          <template #prepend><el-button @click="resetImage">Default</el-button></template>
+          <template #append><el-button icon="IconSearch" @click="locateImage">Browse</el-button></template>
         </el-input>
       </el-form-item>
       <el-form-item label="Resize if needed">
@@ -95,23 +95,23 @@
         <el-button type="danger" size="small" @click="deleteEpisode">Delete</el-button>
       </el-col>
     </el-row>
-    <el-dialog title="Import Lower Third" :visible.sync="importDialogVisible" width="70%" :close-on-click-modal="false">
+    <el-dialog title="Import Lower Third" v-model="importDialogVisible" width="70%" :close-on-click-modal="false">
       <el-input
         type="textarea"
         :autosize="{ minRows: 5, maxRows: 20 }"
         placeholder="one line per title and description (use - between title and description)"
         v-model="importText"
       ></el-input>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="importDialogVisible = false" size="small"
           >Cancel</el-button
         >
         <el-button type="primary" @click="importConfirm" size="small"
           >Confirm</el-button
         >
-      </span>
+      </span></template>
     </el-dialog>
-		<el-dialog title="Edit" :visible.sync="isEditing" width="70%" v-if="isEditing" :close-on-click-modal="false">
+		<el-dialog title="Edit" v-model="isEditing" width="70%" v-if="isEditing" :close-on-click-modal="false">
       <el-input
         placeholder="title"
         v-model="editingItem.title"
@@ -121,14 +121,14 @@
         placeholder="description"
         v-model="editingItem.description"
       ></el-input>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="editingItem = null" size="small"
           >Cancel</el-button
         >
         <el-button type="primary" @click="editConfirm" size="small"
           >Confirm</el-button
         >
-      </span>
+      </span></template>
     </el-dialog>
   </div>
 </template>
@@ -136,8 +136,8 @@
 <script>
 import { mapFields } from "vuex-map-fields";
 import { nanoid } from 'nanoid';
-import { MessageBox } from 'element-ui';
-const { ipcRenderer } = window.require('electron');
+import { ElMessageBox as MessageBox } from 'element-plus';
+const ipcRenderer = window.liveSubs;
 
 export default {
   data() {

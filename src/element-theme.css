@@ -1,0 +1,32 @@
+:root {
+  --el-color-primary: #006eff;
+  --el-color-primary-light-3: #4c99ff;
+  --el-color-primary-light-5: #80b7ff;
+  --el-color-primary-light-7: #b3d4ff;
+  --el-color-primary-light-8: #cce2ff;
+  --el-color-primary-light-9: #e6f1ff;
+  --el-color-primary-dark-2: #0058cc;
+}
+
+.el-menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: white;
+}
+
+body .el-table {
+  --el-table-current-row-bg-color: rgb(250, 156, 156);
+}
+
+.content-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.content-toolbar .el-button + .el-button {
+  margin-inline-start: 0;
+}

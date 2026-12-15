@@ -10,13 +10,30 @@
             <el-form-item label="Background Color">
               <el-color-picker v-model="settings.backgroundColor" :predefine="['#009933', '#00FF00']" @change="update"></el-color-picker>
             </el-form-item>
+            <template v-if="syphonStatus.supported">
+              <el-form-item label="Syphon Output">
+                <el-switch
+                  v-model="settings.syphonEnabled"
+                  aria-label="Syphon output"
+                  aria-describedby="syphon-status"
+                  @change="update"
+                />
+                <div id="syphon-status" class="syphon-status" role="status">{{ syphonDescription }}</div>
+              </el-form-item>
+              <el-form-item label="Syphon Resolution">
+                <el-select v-model="settings.syphonResolution" aria-label="Syphon resolution" @change="update">
+                  <el-option label="1920 × 1080 (1080p)" value="1080p" />
+                  <el-option label="1280 × 720 (720p)" value="720p" />
+                </el-select>
+              </el-form-item>
+            </template>
             <el-form-item label="Subtitle Folder">
               <el-input 
                 v-model="settings.subtitleExportPath" 
                 placeholder="Select folder to save subtitle files..."
                 readonly
                 @change="update">
-                <el-button slot="append" icon="el-icon-folder-opened" @click="selectSubtitleFolder">Browse</el-button>
+                <template #append><el-button icon="IconFolderOpened" @click="selectSubtitleFolder">Browse</el-button></template>
               </el-input>
             </el-form-item>
           </el-form>
@@ -123,25 +140,46 @@
 
 <script>
 import { mapFields } from 'vuex-map-fields';
+const ipcRenderer = window.liveSubs;
 
 export default {
   name: 'Preferences',
   data() {
     return {
+      syphonStatus: {},
     }
   },
   computed: {
     ...mapFields([
       'settings',
       'activeTab'
-    ])
+    ]),
+    syphonDescription() {
+      switch (this.syphonStatus.state) {
+        case 'starting': return 'Starting Syphon output…'
+        case 'active': {
+          const { width, height } = this.syphonStatus.size
+          return `Live Subs · ${width} × ${height} · Transparent background`
+        }
+        case 'error': return 'Could not start Syphon. Turn it off and on to retry.'
+        default: return 'Publish subtitles, lower thirds, and media as a transparent feed.'
+      }
+    },
+  },
+  async mounted() {
+    this.unsubscribeSyphonStatus = ipcRenderer.on('syphonStatus', status => {
+      this.syphonStatus = status
+    })
+    this.syphonStatus = await ipcRenderer.invoke('getSyphonStatus')
+  },
+  beforeUnmount() {
+    this.unsubscribeSyphonStatus?.()
   },
   methods: {
     update() {
       this.$store.dispatch("updateSettings");
     },
     async selectSubtitleFolder() {
-      const { ipcRenderer } = window.require('electron');
       try {
         const result = await ipcRenderer.invoke('selectSubtitleFolder');
         if (result && !result.canceled && result.filePaths.length > 0) {
@@ -157,3 +195,12 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.syphon-status {
+  flex-basis: 100%;
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  line-height: 1.5;
+}
+</style>

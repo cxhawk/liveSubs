@@ -1,20 +1,14 @@
 <template>
   <div>
-    <el-row :gutter="10" type="flex" justify="end">
-      <el-col>
-        <el-tooltip content="deactivate image (⌘+3)" placement="bottom" effect="light">
-          <el-button icon="el-icon-close" size="small" type="danger" @click="clear" :disabled="currentImageId === null">Clear</el-button>
-        </el-tooltip>
-      </el-col>
-      <el-col style="width: 120px">
-        <el-button icon="el-icon-plus" size="small" @click="importLines">Add Item</el-button>
-      </el-col>
-      <el-col style="width: 120px">
-        <el-popconfirm title="Are you sure？" @confirm="removeAll">
-          <el-button icon="el-icon-delete" size="small" slot="reference">Remove All</el-button>
-        </el-popconfirm>
-      </el-col>
-    </el-row>
+    <div class="content-toolbar" role="group" aria-label="Image and video editing">
+      <el-tooltip content="deactivate image (⌘+3)" placement="bottom" effect="light">
+        <el-button icon="IconClose" size="small" type="danger" @click="clear" :disabled="currentImageId === null">Clear</el-button>
+      </el-tooltip>
+      <el-button icon="IconPlus" size="small" @click="importLines">Add Item</el-button>
+      <el-popconfirm title="Are you sure？" @confirm="removeAll">
+        <template #reference><el-button icon="IconDelete" size="small">Remove All</el-button></template>
+      </el-popconfirm>
+    </div>
     <el-table
       :data="images"
       style="width: 100%; margin-top: 10px"
@@ -26,48 +20,48 @@
     >
       <el-table-column type="index" width="50"> </el-table-column>
       <el-table-column label="Preview">
-        <template slot-scope="scope">
+        <template #default="scope">
           <video v-if="isVideo(scope.row.image)" :src="scope.row.image" controls autoplay loop style="height:250px"></video>
           <el-image v-else :src="scope.row.image" fit="scale-down" style="height:250px"></el-image>
         </template>
       </el-table-column>
       <el-table-column fixed="right" label="Action" width="100">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tooltip content="insert new item before this">
-            <el-button @click="insertLine(scope.row, $event)" type="text" size="small" icon="el-icon-s-unfold"></el-button>
+            <el-button @click="insertLine(scope.row, $event)" link size="small" icon="IconFold"></el-button>
           </el-tooltip>
           <el-tooltip content="edit this item">
-            <el-button @click="editLine(scope.row, $event)" type="text" size="small" icon="el-icon-edit"></el-button>
+            <el-button @click="editLine(scope.row, $event)" link size="small" icon="IconEdit"></el-button>
           </el-tooltip>
           <el-tooltip content="delete this item">
-            <el-button @click="removeLine(scope.row, $event)" type="text" size="small" icon="el-icon-delete"></el-button>
+            <el-button @click="removeLine(scope.row, $event)" link size="small" icon="IconDelete"></el-button>
           </el-tooltip>
         </template>
       </el-table-column>
     </el-table>
     <el-divider></el-divider>
-    <el-dialog title="Add Image or Video File(s)" :visible.sync="importDialogVisible" width="70%" :close-on-click-modal="false">
+    <el-dialog title="Add Image or Video File(s)" v-model="importDialogVisible" width="70%" :close-on-click-modal="false">
       <el-form>
         <el-form-item v-for="url of importImageURLs" :key="url">
           <video v-if="isVideo(url)" :src="'atom://' + url" controls autoplay loop style="height:250px"></video>
           <el-image v-else :src="'atom://' + url" fit="scale-down" style="height:250px"></el-image>
         </el-form-item>
-        <el-form-item><el-button icon="el-icon-folder-opened" @click="locateImages">Browse</el-button></el-form-item>
+        <el-form-item><el-button icon="IconFolderOpened" @click="locateImages">Browse</el-button></el-form-item>
       </el-form>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="importDialogVisible = false" size="small">Cancel</el-button>
         <el-button type="primary" @click="importConfirm" size="small">Confirm</el-button>
-      </span>
+      </span></template>
     </el-dialog>
-		<el-dialog :title="insertingIndex ? 'Insert' : 'Edit'" :visible.sync="isEditing" width="70%" v-if="isEditing" :close-on-click-modal="false">
+		<el-dialog :title="insertingIndex ? 'Insert' : 'Edit'" v-model="isEditing" width="70%" v-if="isEditing" :close-on-click-modal="false">
       <el-form>
         <el-form-item v-if="editingItem.image"><el-image :src="editingItem.image" fit="contain"></el-image></el-form-item>
-        <el-form-item><el-button icon="el-icon-folder-opened" @click="locateImage">Change</el-button></el-form-item>
+        <el-form-item><el-button icon="IconFolderOpened" @click="locateImage">Change</el-button></el-form-item>
       </el-form>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="editingItem = null" size="small">Cancel</el-button>
         <el-button type="primary" @click="editConfirm" size="small">Confirm</el-button>
-      </span>
+      </span></template>
     </el-dialog>
   </div>
 </template>
@@ -75,7 +69,7 @@
 <script>
 import { mapFields } from "vuex-map-fields";
 import { nanoid } from 'nanoid';
-const { ipcRenderer } = window.require('electron');
+const ipcRenderer = window.liveSubs;
 
 export default {
   data() {
@@ -183,7 +177,3 @@ export default {
   },
 };
 </script>
-
-<style scoped>
-
-</style>
